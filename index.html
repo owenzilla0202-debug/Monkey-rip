@@ -24,7 +24,11 @@ button:hover{border-color:var(--moon)}button:focus-visible{outline:3px solid var
 #cross.hot{background:var(--blood);width:20px;height:20px;margin:-10px}
 #danger{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px var(--blood);opacity:0}
 .pad{position:absolute;bottom:18px;width:84px;height:84px;border-radius:50%;opacity:.8;touch-action:none;padding:0}
-#bl{left:16px}#br{right:16px}
+#bl{left:16px}#br,#sm{right:16px}#sm{border-color:var(--blood)}
+#stick{position:absolute;left:16px;bottom:18px;width:120px;height:120px;border-radius:50%;border:2px solid var(--moon);background:#141d24aa;display:flex;align-items:center;justify-content:center;touch-action:none}
+#menu{top:auto;max-height:64%;gap:8px;padding:10px 16px}#menu h1{font-size:40px}#menu .pick{width:180px;font-size:18px;padding:8px}
+.pick[aria-pressed="true"]{border-color:var(--moon);background:#1d5c46}
+#startBtn{background:#1f7d43;font-size:20px}button:disabled{opacity:.45;cursor:default}summary{cursor:pointer;color:var(--dim)}
 #rips{position:absolute;right:16px;bottom:116px;display:flex;flex-direction:column;gap:8px}
 #rips button{border-color:var(--blood);touch-action:none}
 </style>
@@ -37,23 +41,28 @@ button:hover{border-color:var(--moon)}button:focus-visible{outline:3px solid var
   <div id="ctrl" hidden>
     <button class="pad" id="bl">Left hand</button>
     <button class="pad" id="br">Right hand</button>
+    <button class="pad" id="sm" hidden>Smash</button>
+    <div id="stick" hidden>Move</div>
     <div id="rips"><button id="ra">Rip arm (E)</button><button id="rhd">Rip head (F)</button><button id="rh">Rip in half (Space)</button></div>
   </div>
   <div class="screen" id="menu">
     <h1>Monkey Rip</h1>
-    <div class="row"><button id="vrBtn" class="pick">Enter VR<small>For headsets</small></button></div>
-    <p id="vrNote"></p>
     <div class="row">
-      <button class="pick" id="pickM">Monster<small>Be the evil monkey. Catch all 16.</small></button>
-      <button class="pick" id="pickS">Survivor<small>Run from the monster for 2 minutes.</small></button>
+      <button class="pick" id="pickM" aria-pressed="false">Evil Monkey<small>Monster. Arm swinging.</small></button>
+      <button class="pick" id="pickH" aria-pressed="false">Hammer Monster<small>Monster. WASD or joystick.</small></button>
+      <button class="pick" id="pickS" aria-pressed="false">Survivor<small>Run for 2 minutes.</small></button>
     </div>
-    <p><b>Move like Gorilla Tag:</b> swing one hand, then the other. Hold left click and right click (or A and D, or both together). Alternate to go faster. Look up to jump higher. Push next to a wall to climb it.</p>
-    <p><b>In VR:</b> push off the ground and walls with your hands. Right stick turns. A or X resets your height. Squeeze grip to pick up pieces and let go to throw. As monster, hold grip to catch, pull trigger to take an arm, or grab with both hands and pull apart. Put your second hand on the head to pull the head off.</p>
-    <p>On a screen, look with the mouse, arrow keys, or by dragging.</p>
+    <div class="row"><button id="startBtn" disabled>Start Game</button><button id="vrBtn">Enter VR</button></div>
+    <p id="vrNote"></p>
+    <details><summary>How to play</summary>
+      <p><b>Evil Monkey and Survivor:</b> swing your hands like Gorilla Tag (left and right click, or A and D).</p>
+      <p><b>Hammer Monster:</b> walk with WASD, click or Space to smash. In VR, walk with the left stick and swing your right hand.</p>
+      <p><b>In VR:</b> touch a button on the lobby desk, then START GAME. Right stick turns. Grip picks things up. As Evil Monkey, pull the trigger to take an arm, or grab with both hands and pull.</p>
+    </details>
   </div>
   <div class="screen" id="end" hidden>
     <h1 id="endT"></h1><p id="endP"></p>
-    <div class="row"><button id="again">Play again</button><button id="back">Switch sides</button></div>
+    <div class="row"><button id="again">Play again</button><button id="back">Back to lobby</button></div>
   </div>
   <div class="screen" id="pause" hidden><h1>Paused</h1><button id="resume">Keep playing</button></div>
 </div>
@@ -138,6 +147,19 @@ function makeGorilla(fur,evil){
 }
 const makeMonkey=()=>makeGorilla(0x241313,true);
 
+function makeHammer(){
+  const g=new T.Group(), skin=0x6f8a6a, metal=0x565d66, dark=0x2b2f36, eye=glow(0xffd21f);
+  const legs=[-1,1].map(k=>{const l=new T.Group();l.position.set(k*.34,1,0);box(.42,1,.46,dark,0,-.5,0,l);box(.5,.18,.62,metal,0,-.94,.07,l);g.add(l);return l;});
+  box(1.35,1.1,.8,skin,0,1.55,0,g);box(1.4,.22,.86,dark,0,1.15,0,g);box(.55,.4,.05,metal,0,1.7,.42,g);
+  box(.66,.56,.6,skin,0,2.4,.08,g);box(.7,.14,.64,metal,0,2.62,.08,g);box(.42,.12,.03,eye,0,2.46,.39,g);box(.4,.13,.03,0x1c0508,0,2.23,.39,g);
+  [-.14,0,.14].forEach(x=>box(.06,.07,.02,0xf5f0d8,x,2.27,.41,g));
+  [-1,1].forEach(k=>{const b=new T.Mesh(new T.CylinderGeometry(.07,.07,.3,8),mat(0xc9ced4));b.rotation.z=Math.PI/2;b.position.set(k*.45,2.35,.08);g.add(b);});
+  const arms=[-1,1].map(k=>{const a=new T.Group();a.position.set(k*.9,2,0);box(.36,1.1,.4,skin,0,-.5,0,a);g.add(a);return a;});
+  box(.44,.34,.46,skin,0,-1.15,0,arms[0]);[-1,0,1].forEach(j=>box(.06,.06,.24,0xeee6c8,j*.13,-1.22,.3,arms[0]));
+  box(.16,.6,.16,0x6b4a2a,0,-1.25,0,arms[1]);box(.62,.56,1,metal,0,-1.68,.05,arms[1]);box(.66,.6,.14,0xe0b020,0,-1.68,.05,arms[1]);
+  scene.add(g); return {g,arms,legs,hammer:true};
+}
+
 /* ---------- goo, strings, loose parts ---------- */
 const RED=0xc4101f, goo=glow(RED), loose=[], drops=[], strings=[];
 function splat(pos,n){for(let i=0;i<n;i++){if(drops.length>260){scene.remove(drops.shift().m);}const s=rnd(.05,.14);const m=box(s,s,s,goo,pos.x,pos.y,pos.z);drops.push({m,v:V(rnd(-3,3),rnd(0,5),rnd(-3,3)),t:rnd(6,12),s});}}
@@ -196,9 +218,10 @@ let hands=[];
 function say(t,d=1.6){$('msg').textContent=t;msgT=d;}
 function makeHands(){
   hands.forEach(h=>cam.remove(h));
-  const monk=mode==='monster';
+  const monk=mode==='monster',ham=monk&&P.kind==='hammer';
   hands=[-1,1].map(s=>{const h=new T.Group();box(monk?.16:.09,monk?.16:.09,.6,monk?0x3b2418:0x3f8f7a,0,0,.2,h);box(monk?.24:.13,monk?.14:.09,monk?.24:.14,monk?0x8a5a44:0xe8b48c,0,0,-.16,h);
     if(monk)[-1,0,1].forEach(k=>box(.035,.035,.12,0xeee6c8,k*.07,-.02,-.32,h));
+    if(ham&&s>0){box(.09,.8,.09,0x6b4a2a,0,.3,-.2,h);box(.3,.3,.56,0x565d66,0,.72,-.2,h);box(.32,.32,.1,0xe0b020,0,.72,-.2,h);}
     h.userData.s=s;cam.add(h);return h;});
 }
 function clearWorld(){
@@ -207,20 +230,25 @@ function clearWorld(){
   loose.length=drops.length=strings.length=0;survivors=[];monster=null;
 }
 function spot(minD){for(let i=0;i<300;i++){const p=V(rnd(-30,30),0,rnd(-30,30));if(Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<minD)continue;if(!solids.some(s=>p.x>s.x0-1&&p.x<s.x1+1&&p.z>s.z0-1&&p.z<s.z1+1))return p;}return V(10,0,10);}
-function start(m){
-  mode=m;clearWorld();
+const LX=200;
+let choice=null;
+const walker=()=>running&&mode==='monster'&&P.kind==='hammer';
+function start(m,kind){
+  mode=m;P.kind=kind||'monkey';clearWorld();
   Object.assign(P,{yaw:0,pitch:0,ground:true,coyote:0,combo:0,last:-1,cool:[0,0],swing:[0,0],held:[0,0],arms:[true,true],ripCool:0,dead:false,shake:0});
   P.pos.set(0,0,9);P.vel.set(0,0,0);
   const cols=[0xd9a328,0x2f8fd1,0x3fae5a,0xe06a2b,0x9a5bd1,0xd04a86,0x3fc2c2,0xd8d8d0];
   const n=m==='monster'?16:15;
   for(let i=0;i<n;i++){const a=makeGorilla(cols[i%cols.length]);a.g.position.copy(spot(10));Object.assign(a,{dir:rnd(0,6.28),t:0,arm:[true,true],dead:false,step:rnd(0,9)});survivors.push(a);}
-  if(m==='survivor'){monster=makeMonkey();monster.g.position.set(0,0,-24);Object.assign(monster,{wait:4,cool:0,step:0,vy:0});}
+  if(m==='survivor'){monster=Math.random()<.5?makeMonkey():makeHammer();monster.g.position.set(0,0,-24);Object.assign(monster,{wait:4,cool:0,step:0,vy:0});}
   time=m==='monster'?0:120;result=null;endTimer=0;running=true;paused=false;
   makeHands();skinHands();
   if(inVR()){hands.forEach(h=>h.visible=false);placeRig(0,0,9);}else vr.hands.forEach(h=>h.visible=false);
   $('menu').hidden=$('end').hidden=$('pause').hidden=true;$('hud').hidden=$('ctrl').hidden=$('cross').hidden=false;
-  $('rips').hidden=m!=='monster';
-  say(m==='monster'?'Hunt them down':'The monkey is waking up',2.5);
+  const ham=P.kind==='hammer'&&m==='monster',touch=matchMedia('(pointer:coarse)').matches;
+  $('rips').hidden=m!=='monster'||ham;$('bl').hidden=$('br').hidden=ham;$('sm').hidden=!ham;$('stick').hidden=!(ham&&touch);
+  stick.x=stick.y=0;
+  say(m==='monster'?'Hunt them down':'The monster is waking up',2.5);
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}
   lock();
 }
@@ -259,7 +287,9 @@ function aimed(){
 }
 function rip(kind){
   if(!running||paused||mode!=='monster'||P.ripCool>0)return;
-  P.ripCool=.45;P.swing=[1,1];
+  const ham=P.kind==='hammer';
+  P.ripCool=ham?.7:.45;P.swing=ham?[0,1]:[1,1];
+  if(ham){const r=Math.random();kind=r<.34?'head':r<.67?true:false;noise(.2,300,.6);}
   const a=aimed();if(!a){noise(.15,600,.2);return;}
   const dir=a.g.position.clone().sub(P.pos).setY(0).normalize();
   P.shake=.25;
@@ -270,7 +300,24 @@ function rip(kind){
 }
 
 /* ---------- arm swing movement ---------- */
+function smash(a,part,dir){
+  noise(.2,300,.6);P.shake=.25;
+  if(part==='head'){ripHead(a,dir);say('Head off!');}
+  else if(part==='arm'&&ripArm(a,dir))say('Arm off!',1);
+  else{ripHalf(a,dir);say('Smashed in half!');}
+}
+const stick={x:0,y:0};
+function walkInput(){
+  let x=stick.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),y=stick.y+(keys.KeyS?1:0)-(keys.KeyW?1:0);
+  const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}
+  return V(-Math.sin(P.yaw)*-y+Math.cos(P.yaw)*x,0,-Math.cos(P.yaw)*-y-Math.sin(P.yaw)*x);
+}
+function walkFlat(dt){
+  const w=walkInput().multiplyScalar(6);P.vel.x=w.x;P.vel.z=w.z;P.vel.y-=14*dt;P.pos.addScaledVector(P.vel,dt);
+  collide(P.pos,.45);const f=floorAt(P.pos);if(P.pos.y<=f){P.pos.y=f;P.vel.y=0;}
+}
 function push(i){
+  if(walker())return;
   if(P.dead||P.cool[i]>0)return;
   if(mode==='survivor'&&!P.arms[i])return;
   P.cool[i]=.4;P.cool[1-i]=Math.max(P.cool[1-i],.17);P.swing[i]=1;
@@ -317,15 +364,17 @@ function updateMonster(dt){
   const tp=tgt==='me'?P.pos:tgt.g.position;
   if(m.side>0){m.side-=dt;}else m.dir=Math.atan2(tp.x-p.x,tp.z-p.z);
   m.step+=dt*7;
-  const sp=4.2+Math.max(0,Math.sin(m.step))*3.4+(120-time)*.008;
+  const sp=m.hammer?5.3+(120-time)*.01:4.2+Math.max(0,Math.sin(m.step))*3.4+(120-time)*.008;
   if(moveAI(m,sp,dt,.6)){m.vy=6;if(!(m.side>0)){m.side=.5;m.dir+=Math.random()<.5?1.3:-1.3;}}
   m.vy-=16*dt;p.y+=m.vy*dt;const f=floorAt(p);
   if(p.y<f){p.y=f;m.vy=Math.sin(m.step)>.9&&tp.y>p.y+1?7:0;}
-  m.g.rotation.y=m.dir;m.arms.forEach(a=>a.rotation.x=-.5-Math.sin(m.step)*1.1);
+  m.g.rotation.y=m.dir;
+  if(m.hammer){const k=Math.sin(m.step)*.5;m.legs[0].rotation.x=k;m.legs[1].rotation.x=-k;m.arms[0].rotation.x=-k;m.arms[1].rotation.x=td<4?-2.3:k*.5;}
+  else m.arms.forEach(a=>a.rotation.x=-.5-Math.sin(m.step)*1.1);
   const reach=tgt==='me'?1.7:1.5;
   if(Math.hypot(tp.x-p.x,tp.z-p.z)<reach&&Math.abs(tp.y-p.y)<2){
     const dir=tp.clone().sub(p).setY(0).normalize();
-    m.arms.forEach(a=>a.rotation.x=-1.8);
+    if(m.hammer)m.arms[1].rotation.x=-.9;else m.arms.forEach(a=>a.rotation.x=-1.8);
     if(tgt==='me')hurtMe(dir,pd);
     else{m.cool=1.1;const roll=Math.random();if(roll<.3)ripHead(tgt,dir);else if(roll<.6||!ripArm(tgt,dir))ripHalf(tgt,dir);}
   }
@@ -347,7 +396,7 @@ function hurtMe(dir){
     const half=makeGorilla(0x3f8f7a);half.g.remove(half.top);half.g.position.copy(P.pos).addScaledVector(dir,1.5);survivors.push(Object.assign(half,{dead:true}));
     for(let k=0;k<12;k++){const x=rnd(-.25,.25);string(cam,V(x,-.45,-.5),half.low,V(x,.85,0));}
     const c=P.pos.clone();c.y+=1;splat(c,50);ripSound(true);
-    finish(false,'The monkey ripped you in half','You lasted '+Math.floor(120-time)+' seconds.',2.2);
+    finish(false,'The monster ripped you in half','You lasted '+Math.floor(120-time)+' seconds.',2.2);
   }
 }
 function finish(win,t,p,delay){if(result)return;result={t,p};endTimer=delay;}
@@ -355,7 +404,7 @@ function finish(win,t,p,delay){if(result)return;result={t,p};endTimer=delay;}
 /* ---------- VR ---------- */
 const rig=new T.Group();scene.add(rig);rig.add(cam);
 const inVR=()=>renderer.xr.isPresenting;
-const vr={hands:[],grips:[],held:[null,null],anchor:[null,null],prev:[{},{}],yoff:0,frames:0,head:V(),seen:false,part:[null,null],still:[0,0],free:[false,false],normal:[V(),V()],last:[V(),V()],vel:[V(),V()],recal:false,hist:[],turned:false,pull:0,menuT:0};
+const vr={hands:[],grips:[],held:[null,null],anchor:[null,null],prev:[{},{}],yoff:0,frames:0,head:V(),seen:false,tip:null,picked:0,hitCool:0,part:[null,null],still:[0,0],free:[false,false],normal:[V(),V()],last:[V(),V()],vel:[V(),V()],recal:false,hist:[],turned:false,pull:0,menuT:0};
 function label(w,h,px){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const tex=new T.CanvasTexture(c);
   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,fog:false}));m.renderOrder=9;m.visible=false;let old=null;
   m.userData.set=(text,bg)=>{if(old===text+bg)return;old=text+bg;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(bg){x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);}
@@ -371,7 +420,8 @@ function skinHands(){
   vr.hands.forEach(h=>{while(h.children.length)h.remove(h.children[0]);
     box(.16,.11,.18,monk?0x241313:0x3f8f7a,0,0,0,h);box(.14,.05,.08,monk?0x4a1f1c:0x8d8580,0,-.04,-.1,h);
     if(monk)[-1,0,1].forEach(k=>box(.022,.022,.11,0xeee6c8,k*.045,0,-.14,h));
-    box(.09,.09,.4,monk?0x241313:0x3f8f7a,0,0,.27,h);});
+    box(.09,.09,.4,monk?0x241313:0x3f8f7a,0,0,.27,h);
+    if(monk&&P.kind==='hammer'&&h.userData.s>0){box(.05,.6,.05,0x6b4a2a,0,.2,-.2,h);box(.18,.18,.34,0x565d66,0,.45,-.35,h);box(.2,.2,.07,0xe0b020,0,.45,-.35,h);}});
 }
 function contact(p){const r=.08;let hit=false;if(p.y<r){p.y=r;hit=true;}
   for(const q of solids){if(p.x<=q.x0-r||p.x>=q.x1+r||p.z<=q.z0-r||p.z>=q.z1+r||p.y>=q.h+r)continue;
@@ -382,11 +432,12 @@ const headWorld=()=>{rig.updateMatrixWorld(true);return rig.localToWorld(vr.head
 /* slot: 0 = left hand, 1 = right hand */
 function gripFor(slot){const want=slot?'right':'left';return vr.grips.find(g=>g.userData.src&&g.userData.src.handedness===want);}
 const ARM=1.3, EYE=1.0, MAXLIFT=.06;
-function reachPos(g){const head=vr.head;return rig.localToWorld(g.position.clone().sub(head).multiplyScalar(ARM).add(head));}
-function placeRig(x,y,z){rig.position.set(0,0,0);rig.rotation.set(0,0,0);vr.frames=0;vr.spawn=V(x,y,z);vr.anchor=[null,null];vr.held=[null,null];vr.part=[null,null];vr.still=[0,0];vr.free=[false,false];vr.hist=[];vr.prev=[{},{}];}
+function reachPos(g,m=ARM){const head=vr.head;return rig.localToWorld(g.position.clone().sub(head).multiplyScalar(m).add(head));}
+const eyeOffset=()=>walker()?Math.max(0,1.3-vr.head.y):EYE-vr.head.y;
+function placeRig(x,y,z){vr.tip=null;rig.position.set(0,0,0);rig.rotation.set(0,0,0);vr.frames=0;vr.spawn=V(x,y,z);vr.anchor=[null,null];vr.held=[null,null];vr.part=[null,null];vr.still=[0,0];vr.free=[false,false];vr.hist=[];vr.prev=[{},{}];}
 function calibrate(){ /* put the head over the spawn point, at gorilla height */
   if(!vr.seen||++vr.frames!==8)return;
-  vr.yoff=EYE-vr.head.y;rig.rotation.y=P.yaw;
+  vr.yoff=eyeOffset();rig.rotation.y=P.yaw;
   const o=V(vr.head.x,0,vr.head.z).applyAxisAngle(UP,P.yaw);
   rig.position.set(vr.spawn.x-o.x,vr.spawn.y+vr.yoff,vr.spawn.z-o.z);
 }
@@ -394,13 +445,14 @@ function vrMove(dt){
   calibrate();if(vr.frames<8)return;
   /* A or X: reset height if you sat down or stood up */
   const press=[0,1].some(i=>{const g=gripFor(i),b=g&&g.userData.src.gamepad&&g.userData.src.gamepad.buttons[4];return b&&b.pressed;});
-  if(press&&!vr.recal){const y=EYE-vr.head.y;rig.position.y+=y-vr.yoff;vr.yoff=y;vr.anchor=[null,null];say('Height reset',1);}
+  if(press&&!vr.recal){const y=eyeOffset();rig.position.y+=y-vr.yoff;vr.yoff=y;vr.anchor=[null,null];say('Height reset',1);}
   vr.recal=press;
   const moves=[],planted=[];
   for(let i=0;i<2;i++){
     const g=gripFor(i),h=vr.hands[i],usable=g&&!P.dead&&(mode==='monster'||P.arms[i]);
     h.visible=!!usable;if(!usable){vr.anchor[i]=null;continue;}
     rig.updateMatrixWorld(true);
+    if(walker()){vr.anchor[i]=null;h.position.copy(reachPos(g,1.1));g.getWorldQuaternion(h.quaternion);continue;}
     const want=reachPos(g),touch=want.clone(),hit=contact(touch);
     /* real hand speed, not counting body motion */
     const speed=g.position.distanceTo(vr.last[i])/Math.max(dt,.001);vr.last[i].copy(g.position);
@@ -433,10 +485,16 @@ function vrMove(dt){
     if(vr.hist.length){P.vel.copy(vr.hist.reduce((a,b)=>a.add(b),V()).divideScalar(vr.hist.length));P.vel.x*=1.35;P.vel.z*=1.35;P.vel.y=P.vel.y>1.2?Math.min(P.vel.y,4.5):Math.min(P.vel.y,0);if(P.vel.length()>10)P.vel.setLength(10);vr.hist=[];}
     P.vel.y-=11*dt;rig.position.addScaledVector(P.vel,dt);
   }
+  if(walker()||!running){ /* left stick */
+    const lg=gripFor(0),lp=lg&&lg.userData.src.gamepad;
+    if(lp&&lp.axes.length>3){let x=lp.axes[2],y=lp.axes[3];if(Math.hypot(x,y)<.2)x=y=0;
+      rig.position.x+=(Math.sin(P.yaw)*y+Math.cos(P.yaw)*x)*5.5*dt;rig.position.z+=(Math.cos(P.yaw)*y-Math.sin(P.yaw)*x)*5.5*dt;}
+  }
   /* body collision */
   const head=headWorld(),body=V(head.x,rig.position.y-vr.yoff,head.z),fix=body.clone();
   collide(fix,.3);const f=floorAt(fix);
   if(fix.y<=f){fix.y=f;if(P.vel.y<0)P.vel.y=0;const k=Math.exp(-2.5*dt);P.vel.x*=k;P.vel.z*=k;}
+  if(!running)inRoom(fix);
   rig.position.add(fix.clone().sub(body));P.pos.copy(fix);
   /* snap turn and face direction */
   const rs=gripFor(1),pad=rs&&rs.userData.src.gamepad,ax=pad&&pad.axes.length>2?pad.axes[2]:0;
@@ -470,6 +528,15 @@ function vrGrab(dt){
     /* hand speed for throwing */
     vr.vel[i].lerp(h.position.clone().sub(h.userData.prev||h.position).divideScalar(Math.max(dt,.001)),.5);h.userData.prev=h.position.clone();
     const g=gripFor(i),pad=g&&g.userData.src.gamepad;if(!pad)continue;
+    if(walker()&&i===1){ /* hammer hand: swing it into someone */
+      const tip=V(0,.45,-.35).applyQuaternion(h.quaternion).add(h.position),rel=tip.clone().sub(rig.position);
+      const speed=vr.tip?rel.distanceTo(vr.tip)/Math.max(dt,.001):0;vr.tip=rel;vr.hitCool-=dt;
+      if(speed>2.5&&vr.hitCool<=0){
+        const a=survivors.find(a=>!a.dead&&Math.hypot(tip.x-a.g.position.x,tip.z-a.g.position.z)<.75&&tip.y-a.g.position.y>0&&tip.y-a.g.position.y<2.3);
+        if(a){const up=tip.y-a.g.position.y;vr.hitCool=.5;a.held=false;smash(a,up>1.45?'head':up<.9?'half':'arm',fwd());}
+      }
+      continue;
+    }
     const grip=!!(pad.buttons[1]&&pad.buttons[1].pressed),trig=!!(pad.buttons[0]&&pad.buttons[0].pressed),was=vr.prev[i];
     if(grip&&!was.grip){
       let near=null,nd=.45;
@@ -492,21 +559,55 @@ function vrGrab(dt){
     tearOff(l,vr.headHand>=0?'head':'half',vr.headHand>=0?vr.headHand:0);
   vr.held.forEach((a,i)=>{if(!a)return;if(a.dead){vr.held[i]=null;return;}if(vr.held[0]===vr.held[1]&&i===vr.headHand)return;a.g.position.copy(vr.hands[i].position).add(V(0,-1.15*a.g.scale.y,0));});
 }
-/* floating menu: touch a block to choose */
-function vrMenu(dt){
-  const show=!running&&vr.frames>=8;
-  titleL.visible=btnM.visible=btnS.visible=show;if(!show){vr.menuT=0;if(!running)calibrate();return;}
-  if(vr.menuT===0){const c=vr.head,f=cam.getWorldDirection(V()).applyQuaternion(rig.quaternion.clone().invert()).setY(0).normalize(),right=V(-f.z,0,f.x);
+/* ---------- facility lobby ---------- */
+function inRoom(p){p.x=Math.max(LX-6.6,Math.min(LX+6.6,p.x));p.z=Math.max(-5.6,Math.min(6.6,p.z));}
+function sign(w,h,px,x,y,z){const m=label(w,h,px);m.material.depthTest=true;m.visible=true;m.position.set(LX+x,y,z);scene.add(m);return m;}
+box(14,.2,14,0x3b444d,LX,-.1,0);
+for(let i=-6;i<=6;i+=2){box(.04,.01,14,0x1d242b,LX+i,.01,0);box(14,.01,.04,0x1d242b,LX,.01,i);}
+[[0,-6.2,14,.4],[0,7.2,14,.4],[-7.2,0,.4,14],[7.2,0,.4,14]].forEach(a=>{box(a[2],4.6,a[3],0x7d8a94,LX+a[0],2.3,a[1]);box(a[2]+.02,.3,a[3]+.02,0xd9a314,LX+a[0],.9,a[1]);});
+box(14,.2,14,0x2a3138,LX,4.7,0);
+[-4,0,4].forEach(x=>box(.5,.06,9,glow(0xe8fbff),LX+x,4.57,0));
+[-6.3,6.3].forEach(x=>[-3.5,0,3.5].forEach(z=>{box(.9,.25,.9,0x222a30,LX+x,.12,z);box(.9,.25,.9,0x222a30,LX+x,2.6,z);
+  const tube=new T.Mesh(new T.CylinderGeometry(.36,.36,2.2,12),new T.MeshBasicMaterial({color:0x46e59a,transparent:true,opacity:.35}));tube.position.set(LX+x,1.35,z);scene.add(tube);}));
+[-4.8,4.8].forEach(x=>{box(1.6,2.8,.2,0x454f58,LX+x,1.4,-5.95);box(.06,2.8,.22,0x12171c,LX+x,1.4,-5.94);box(.3,.12,.05,glow(0xff3344),LX+x,3,-5.9);});
+const board=sign(4.6,1.5,42,0,3.35,-5.9);
+[[-2.6,'EVIL MONKEY',makeMonkey()],[0,'HAMMER MONSTER',makeHammer()],[2.6,'SURVIVOR',makeGorilla(0x2f8fd1)]].forEach(([x,name,a])=>{
+  box(1.9,.25,1.6,0x2a3138,LX+x,.12,-4.2);a.g.position.set(LX+x,.25,-4.2);sign(1.6,.36,58,x,.55,-3.3).userData.set(name,'#12171c');});
+box(1.9,.3,.35,0x2a3138,LX,.15,.55);box(.12,.6,.12,0x2a3138,LX-.85,.4,.55);box(.12,.6,.12,0x2a3138,LX+.85,.4,.55);
+const keysVR={monkey:sign(.42,.22,70,-.5,.82,.7),hammer:sign(.42,.22,70,0,.82,.7),survivor:sign(.42,.22,70,.5,.82,.7),go:sign(.6,.2,54,0,.48,.75)};
+const NAMES={monkey:'Evil Monkey',hammer:'Hammer Monster',survivor:'Survivor'};
+function paintLobby(){
+  board.userData.set('FACILITY LOBBY\nMonster or survivor?\n'+(choice?NAMES[choice]+' picked. Press START GAME':'Pick one, then press Start Game'),'#0f2a33');
+  const t={monkey:['EVIL\nMONKEY','#8d1020'],hammer:['HAMMER\nMONSTER','#7a5a0a'],survivor:['SURVIVOR','#14655a']};
+  for(const k in t)keysVR[k].userData.set(t[k][0],choice===k?'#2fbf6f':t[k][1]);
+  keysVR.go.userData.set('START GAME',choice?'#1f9d4c':'#4a525a');
+  [['pickM','monkey'],['pickH','hammer'],['pickS','survivor']].forEach(([id,k])=>$(id).setAttribute('aria-pressed',String(choice===k)));
+  $('startBtn').disabled=!choice;
+}
+function pick(c){choice=c;vr.picked=0;tone(440,660,.12,'square',.08);paintLobby();}
+function startGame(){if(choice)start(choice==='survivor'?'survivor':'monster',choice);}
+/* buttons you touch in VR, both in the lobby and after a game */
+function vrPanels(dt){
+  const ready=!running&&vr.frames>=8,over=ready&&mode!==null;
+  titleL.visible=btnM.visible=btnS.visible=over;
+  if(running){vr.menuT=0;return;}
+  if(mode===null)vrMove(dt);else calibrate();
+  if(!ready){vr.menuT=0;return;}
+  if(over&&vr.menuT===0){const c=vr.head,f=cam.getWorldDirection(V()).applyQuaternion(rig.quaternion.clone().invert()).setY(0).normalize(),right=V(-f.z,0,f.x);
     titleL.position.copy(c).addScaledVector(f,1.1).add(V(0,.25,0));
     btnM.position.copy(c).addScaledVector(f,.65).addScaledVector(right,-.3).add(V(0,-.3,0));
     btnS.position.copy(c).addScaledVector(f,.65).addScaledVector(right,.3).add(V(0,-.3,0));
     [titleL,btnM,btnS].forEach(o=>o.rotation.set(0,Math.atan2(-f.x,-f.z),0));}
-  vr.menuT+=dt;
-  titleL.userData.set(result?result.t+'\nTouch a block to play':'MONKEY RIP\nTouch a block to play','');
-  btnM.userData.set('MONSTER','#8d1020');btnS.userData.set('SURVIVOR','#14655a');
+  vr.menuT+=dt;vr.picked+=dt;
+  if(over){titleL.userData.set(result?result.t:'GAME OVER','');btnM.userData.set('PLAY AGAIN','#8d1020');btnS.userData.set('LOBBY','#14655a');}
   for(let i=0;i<2;i++){const g=gripFor(i),h=vr.hands[i];if(!g)continue;
-    rig.updateMatrixWorld(true);h.position.copy(reachPos(g));g.getWorldQuaternion(h.quaternion);h.visible=true;if(!h.children.length)skinHands();
-    if(vr.menuT>1.2)for(const [b,m] of [[btnM,'monster'],[btnS,'survivor']])if(h.position.distanceTo(b.getWorldPosition(V()))<.22){begin(m);return;}}
+    if(over){rig.updateMatrixWorld(true);h.position.copy(reachPos(g));g.getWorldQuaternion(h.quaternion);h.visible=true;}
+    if(vr.menuT<1.2)continue;
+    const touching=o=>h.position.distanceTo(o.getWorldPosition(V()))<.2;
+    if(over){if(touching(btnM)){start(mode,P.kind);return;}if(touching(btnS)){toMenu();return;}}
+    else{for(const k in NAMES)if(choice!==k&&touching(keysVR[k]))pick(k);
+      if(choice&&vr.picked>.6&&touching(keysVR.go)){startGame();return;}}
+  }
 }
 const vrBtn=$('vrBtn'),vrNote=$('vrNote');
 const noVR=()=>{vrNote.textContent='VR is not available here. To play in a headset, put the game file on a website and open that link in the headset browser.';};
@@ -515,7 +616,7 @@ renderer.xr.enabled=true;
 vrBtn.onclick=()=>{if(!navigator.xr){noVR();vrNote.style.color='#ff5a68';return;}navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(ses=>{
   renderer.xr.setReferenceSpaceType('local-floor');
   ses.addEventListener('end',()=>{vr.hands.forEach(h=>h.visible=false);hudL.visible=titleL.visible=btnM.visible=btnS.visible=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);toMenu();setTimeout(resize,100);});
-  clearWorld();mode=null;running=false;result=null;vr.seen=false;scene.remove(mascot.g);P.yaw=0;placeRig(0,0,9);
+  toMenu();vr.seen=false;placeRig(LX,0,1.5);
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();}catch(e){}
   return renderer.xr.setSession(ses);
 }).catch(()=>{noVR();vrNote.style.color='#ff5a68';});};
@@ -527,7 +628,7 @@ function update(dt){
   P.ripCool-=dt;P.shake=Math.max(0,P.shake-dt);
   if(keys.ArrowLeft)P.yaw+=2.4*dt;if(keys.ArrowRight)P.yaw-=2.4*dt;
   if(keys.ArrowUp)P.pitch=Math.min(1.3,P.pitch+1.6*dt);if(keys.ArrowDown)P.pitch=Math.max(-1.3,P.pitch-1.6*dt);
-  if(inVR()){vrMove(dt);vrGrab(dt);}else{
+  if(inVR()){vrMove(dt);vrGrab(dt);}else if(walker())walkFlat(dt);else{
   const first=P.last===0?1:0;
   [first,1-first].forEach(i=>{if(P.held[i]>0)push(i);});
   P.vel.y-=14*dt;P.pos.addScaledVector(P.vel,dt);
@@ -540,7 +641,7 @@ function update(dt){
   if(!result||mode==='survivor'){updateSurvivors(dt);}
   if(mode==='survivor'){
     md=updateMonster(dt);
-    if(!result){time-=dt;if(time<=0){time=0;finish(true,'You survived!','The sun is coming up and the monkey went home hungry.',.3);}}
+    if(!result){time-=dt;if(time<=0){time=0;finish(true,'You survived!','The sun is coming up and the monster went home hungry.',.3);}}
     beat-=dt;const near=!P.dead&&md<15;
     if(near&&beat<=0){tone(70,35,.15,'sine',.6);if(md<7)tone(90,60,.35,'sawtooth',.07);beat=Math.max(.3,md/15);}
     $('danger').style.opacity=near?Math.max(0,1-md/12)*.8:0;
@@ -553,14 +654,15 @@ function update(dt){
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent='';}
 
   if(inVR()){hudL.visible=true;hudL.userData.set((msgT>0?$('msg').textContent+'\n':'')+$('info').textContent+'   '+$('time').textContent,'');}else{
-  const eye=P.dead?.35:(mode==='monster'?1.85:1.55);
+  const eye=P.dead?.35:walker()?2.1:(mode==='monster'?1.85:1.55);
   cam.position.set(P.pos.x,P.pos.y+eye,P.pos.z);
   if(P.shake>0){cam.position.x+=rnd(-.1,.1)*P.shake;cam.position.y+=rnd(-.1,.1)*P.shake;}
   cam.rotation.set(P.dead?.2:P.pitch,P.yaw,P.dead?.5:0);
   hands.forEach((h,i)=>{const s=h.userData.s,w=Math.sin(P.swing[i]*Math.PI);
     h.visible=!P.dead&&(mode==='monster'||P.arms[i]);
     const wide=Math.min(1,cam.aspect);
-    h.position.set(s*(.55-w*.12)*wide,-.42-w*.3,-.75-w*.3);h.rotation.set(.25-w*.7,s*.15,0);});
+    h.position.set(s*(.55-w*.12)*wide,-.42-w*.3,-.75-w*.3);
+    h.rotation.set(walker()&&s>0?.2-w*1.9:.25-w*.7,s*.15,0);});
   }
 
   const alive=survivors.filter(a=>!a.dead).length;
@@ -569,26 +671,28 @@ function update(dt){
   $('cross').classList.toggle('hot',mode==='monster'&&!!aimed());
   if(result){endTimer-=dt;if(endTimer<=0){running=false;hudL.visible=false;vr.menuT=0;$('endT').textContent=result.t;$('endT').style.fontSize='clamp(36px,7vw,64px)';$('endP').textContent=result.p;$('end').hidden=false;$('ctrl').hidden=$('cross').hidden=true;$('danger').style.opacity=0;$('msg').textContent='';if(document.pointerLockElement)document.exitPointerLock();}}
 }
-let last=performance.now(),menuA=0;
+let last=performance.now();
 function frame(now,xrf){
   if(xrf&&inVR()){const pose=xrf.getViewerPose(renderer.xr.getReferenceSpace());if(pose){vr.head.copy(pose.transform.position);vr.seen=true;}}
   const dt=Math.max(0,Math.min((now-last)/1000,.04));last=now;
   if(running&&!paused)update(dt);
-  else if(!mode&&!inVR()){menuA+=dt*.08;cam.position.set(Math.sin(menuA)*16,5,Math.cos(menuA)*16);cam.lookAt(0,1.5,0);}
+  else if(!mode&&!inVR()){
+    if(keys.ArrowLeft)P.yaw+=2.4*dt;if(keys.ArrowRight)P.yaw-=2.4*dt;
+    walkFlat(dt);inRoom(P.pos);cam.position.set(P.pos.x,1.7,P.pos.z);cam.rotation.set(P.pitch,P.yaw,0);}
   else if(!paused)updateGore(dt);
-  if(inVR())vrMenu(dt);
+  if(inVR())vrPanels(dt);
   renderer.render(scene,cam);
 }
-/* something to look at behind the menu */
-const mascot=makeMonkey();mascot.g.position.set(0,0,-2);mascot.arms[0].rotation.z=-.5;mascot.arms[1].rotation.z=.5;
 renderer.setAnimationLoop(frame);
 
 /* ---------- input ---------- */
 const cv=renderer.domElement;
-const begin=m=>{scene.remove(mascot.g);start(m);};
-$('pickM').onclick=()=>begin('monster');$('pickS').onclick=()=>begin('survivor');
-$('again').onclick=()=>start(mode);
-function toMenu(){clearWorld();hands.forEach(h=>cam.remove(h));mode=null;running=false;scene.add(mascot.g);$('end').hidden=$('hud').hidden=true;$('menu').hidden=false;$('ctrl').hidden=$('cross').hidden=$('pause').hidden=true;$('msg').textContent='';$('danger').style.opacity=0;}
+$('pickM').onclick=()=>pick('monkey');$('pickH').onclick=()=>pick('hammer');$('pickS').onclick=()=>pick('survivor');
+$('startBtn').onclick=startGame;
+$('again').onclick=()=>start(mode,P.kind);
+function toMenu(){clearWorld();hands.forEach(h=>cam.remove(h));mode=null;running=false;result=null;
+  Object.assign(P,{dead:false,arms:[true,true],held:[0,0],yaw:0,pitch:-.08,shake:0});P.pos.set(LX,0,4.5);P.vel.set(0,0,0);stick.x=stick.y=0;
+  for(const k in keys)keys[k]=false;skinHands();vr.tip=null;if(inVR())placeRig(LX,0,1.5);$('end').hidden=$('hud').hidden=true;$('menu').hidden=false;$('ctrl').hidden=$('cross').hidden=$('pause').hidden=true;$('msg').textContent='';$('danger').style.opacity=0;}
 $('back').onclick=toMenu;
 function pause(v){if(!running||inVR())return;paused=v;$('pause').hidden=!v;P.held=[0,0];for(const k in keys)keys[k]=false;}
 $('resume').onclick=()=>{pause(false);lock();};
@@ -596,7 +700,7 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true);});
 const HAND={KeyA:0,KeyQ:0,KeyD:1};
 addEventListener('keydown',e=>{
-  if(!running)return;
+  if(!running){if(!mode)keys[e.code]=true;return;}
   if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
   if(e.code==='KeyP'){pause(!paused);return;}
   keys[e.code]=true;
@@ -608,18 +712,25 @@ let drag=null,dx0=0,dy0=0;
 function look(x,y,k){P.yaw-=x*k;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-y*k));}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
-  if(!running)return;
+  if(!running&&mode)return;
   drag=e.pointerId;dx0=e.clientX;dy0=e.clientY;
 });
-addEventListener('mousedown',e=>{if(running&&(e.target===cv||document.pointerLockElement)){if(e.button===0)P.held[0]=1;if(e.button===2)P.held[1]=1;}});
+addEventListener('mousedown',e=>{if(running&&(e.target===cv||document.pointerLockElement)){
+  if(walker()){if(e.button===0)rip(false);return;}if(e.button===0)P.held[0]=1;if(e.button===2)P.held[1]=1;}});
 addEventListener('mouseup',e=>{if(e.button===0)P.held[0]=0;if(e.button===2)P.held[1]=0;});
 addEventListener('mousemove',e=>{if(running&&!paused&&document.pointerLockElement)look(e.movementX,e.movementY,.0025);});
-addEventListener('pointermove',e=>{if(running&&!paused&&!document.pointerLockElement&&drag===e.pointerId){look(e.clientX-dx0,e.clientY-dy0,.006);dx0=e.clientX;dy0=e.clientY;}});
+addEventListener('pointermove',e=>{if((running&&!paused||!mode)&&!document.pointerLockElement&&drag===e.pointerId){look(e.clientX-dx0,e.clientY-dy0,.006);dx0=e.clientX;dy0=e.clientY;}});
 addEventListener('pointerup',e=>{if(drag===e.pointerId)drag=null;});
 addEventListener('blur',()=>{P.held=[0,0];for(const k in keys)keys[k]=false;});
 function hold(id,i){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);P.held[i]=1;});
   ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>P.held[i]=0));}
 hold('bl',0);hold('br',1);
+$('sm').addEventListener('pointerdown',e=>{e.preventDefault();rip(false);});
+{const st=$('stick');let id=null;
+  const move=e=>{if(e.pointerId!==id)return;const r=st.getBoundingClientRect();stick.x=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/40));stick.y=Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/40));};
+  st.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;st.setPointerCapture(id);move(e);});st.addEventListener('pointermove',move);
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>st.addEventListener(n,()=>{id=null;stick.x=stick.y=0;}));}
+toMenu();paintLobby();
 $('ra').addEventListener('pointerdown',e=>{e.preventDefault();rip(false);});
 $('rhd').addEventListener('pointerdown',e=>{e.preventDefault();rip('head');});
 $('rh').addEventListener('pointerdown',e=>{e.preventDefault();rip(true);});
